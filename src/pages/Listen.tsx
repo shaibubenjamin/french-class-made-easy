@@ -14,8 +14,15 @@ import {
 } from "../lib/voice.ts";
 import { gapSeconds, NEURAL_VOICES, splitSentences, voiceLocale, type NeuralVoiceId, type PronunciationResult } from "../../shared/voice.ts";
 import { readAloudScore } from "../../shared/speech.ts";
+import { drillSamples, encodeMp3, isPiperVoice, PIPER_VOICES, piperSpeak, type Pcm, type PiperVoiceId } from "../lib/piper.ts";
 
-type Engine = "microsoft" | "device";
+type Engine = "microsoft" | "piper" | "device";
+
+function pcmBuffer({ samples, sampleRate }: Pcm): AudioBuffer {
+  const buf = audioContext().createBuffer(1, samples.length, sampleRate);
+  buf.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+  return buf;
+}
 
 /** Remembers a setting in this browser. */
 function useStored<T>(key: string, initial: T) {
@@ -48,6 +55,7 @@ export default function Listen() {
   const [engine, setEngine] = useStored<Engine>("engine", "microsoft");
   const [neuralVoice, setNeuralVoice] = useStored<NeuralVoiceId>("neural-voice", "fr-FR-DeniseNeural");
   const [deviceVoice, setDeviceVoice] = useStored("device-voice", "");
+  const [piperVoice, setPiperVoice] = useStored<PiperVoiceId>("piper-voice", "siwis");
   const [rate, setRate] = useStored("rate", 0.9);
   const [reps, setReps] = useStored("reps", 2);
   const [gap, setGap] = useStored("gap", "shadow");
@@ -66,7 +74,12 @@ export default function Listen() {
   const source = useRef<AudioBufferSourceNode | null>(null);
 
   const useMicrosoft = engine === "microsoft" && microsoft;
+  const usePiper = !useMicrosoft && engine !== "device";
+  const canDownload = useMicrosoft || usePiper;
   const voiceId = isNeural(neuralVoice) ? neuralVoice : "fr-FR-DeniseNeural";
+  const piperId: PiperVoiceId = isPiperVoice(piperVoice) ? piperVoice : "siwis";
+  const piperMb = PIPER_VOICES.find((v) => v.id === piperId)?.mb ?? 65;
+  const voiceProgress = (pct: number) => setMessage(`Downloading the voice (one time only, about ${piperMb} MB): ${pct}%`);
 
   useEffect(() => {
     deviceFrenchVoices().then((vs) => {
@@ -102,12 +115,14 @@ export default function Listen() {
 
   /** Plays one sentence once; returns its length in seconds. */
   async function sayOnce(sentence: string, id: number): Promise<number> {
-    if (!useMicrosoft) {
+    if (!useMicrosoft && !usePiper) {
       const t0 = performance.now();
       await speakWithDevice(sentence, deviceVoice, rate);
       return (performance.now() - t0) / 1000;
     }
-    const buf = await decodeMp3(await neuralMp3(sentence, voiceId, rate));
+    const buf = useMicrosoft
+      ? await decodeMp3(await neuralMp3(sentence, voiceId, rate))
+      : pcmBuffer(await piperSpeak(sentence, piperId, rate, voiceProgress));
     if (id !== run.current) return 0;
     const ac = audioContext();
     if (ac.state === "suspended") await ac.resume();
@@ -128,6 +143,8 @@ export default function Listen() {
     if (!list.length) return setMessage("Paste some French text first.");
     stop();
     const id = run.current;
+    // Unlock audio while we're still inside the tap (iPhone needs this).
+    if (useMicrosoft || usePiper) audioContext().resume().catch(() => undefined);
     setPlaying(true);
     setError("");
     const times = Math.max(1, Math.min(10, Math.round(reps) || 1));
@@ -161,22 +178,33 @@ export default function Listen() {
   }
 
   async function download() {
-    if (!useMicrosoft) return setError("Downloads use the Microsoft voices. Choose one of them first.");
+    if (!canDownload) return setError("Your device's own voices can't be saved. Choose one of the free voices first.");
     const list = sentences.length ? sentences : splitSentences(text);
     if (!list.length) return setMessage("Paste some French text first.");
     stop();
     setBusy("download");
     setError("");
     try {
-      const items: { mp3: Uint8Array; pause: number }[] = [];
-      for (let i = 0; i < list.length; i++) {
-        setMessage(`Preparing sentence ${i + 1} of ${list.length}…`);
-        const mp3 = await neuralMp3(list[i], voiceId, rate);
-        const seconds = (await decodeMp3(mp3)).duration;
-        items.push({ mp3, pause: gapSeconds(gap, seconds) });
-      }
       const times = Math.max(1, Math.min(10, Math.round(reps) || 1));
-      const blob = await buildDrillMp3(items, times);
+      let blob: Blob;
+      if (useMicrosoft) {
+        const items: { mp3: Uint8Array; pause: number }[] = [];
+        for (let i = 0; i < list.length; i++) {
+          setMessage(`Preparing sentence ${i + 1} of ${list.length}…`);
+          const mp3 = await neuralMp3(list[i], voiceId, rate);
+          const seconds = (await decodeMp3(mp3)).duration;
+          items.push({ mp3, pause: gapSeconds(gap, seconds) });
+        }
+        blob = await buildDrillMp3(items, times);
+      } else {
+        const items: { pcm: Pcm; pause: number }[] = [];
+        for (let i = 0; i < list.length; i++) {
+          setMessage(`Preparing sentence ${i + 1} of ${list.length}…`);
+          const pcm = await piperSpeak(list[i], piperId, rate, voiceProgress);
+          items.push({ pcm, pause: gapSeconds(gap, pcm.samples.length / pcm.sampleRate) });
+        }
+        blob = await encodeMp3(drillSamples(items, times), (pct) => setMessage(`Making the MP3: ${pct}%`));
+      }
       const name = `${list[0].slice(0, 32).replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "") || "francais"}_x${times}.mp3`;
       const url = URL.createObjectURL(blob);
       Object.assign(document.createElement("a"), { href: url, download: name }).click();
@@ -244,23 +272,26 @@ export default function Listen() {
 
       <section className="card stack">
         <h2>2. Listen and repeat</h2>
-        {status.data && !microsoft && (
-          <Alert kind="info">
-            The natural Microsoft voices aren't switched on for this site yet, so your device's voice is used (play only, no download).
-            See "Microsoft voices" in the README to switch them on.
-          </Alert>
+        {usePiper && (
+          <p className="small muted">
+            Free voices run on this device. The first time you use one, it downloads once (about {piperMb} MB, best on Wi‑Fi); after
+            that it starts straight away, even offline. Device voices play only and can't be downloaded.
+          </p>
         )}
         <div className="listen-controls">
           <label className="field">
             <span>Voice</span>
             <select
-              value={useMicrosoft ? `ms:${voiceId}` : `dev:${deviceVoice}`}
+              value={useMicrosoft ? `ms:${voiceId}` : usePiper ? `pi:${piperId}` : `dev:${deviceVoice}`}
               onChange={(e) => {
                 const [kind, name] = [e.target.value.slice(0, 3), e.target.value.slice(3)];
                 stop();
                 if (kind === "ms:") {
                   setEngine("microsoft");
                   if (isNeural(name)) setNeuralVoice(name);
+                } else if (kind === "pi:") {
+                  setEngine("piper");
+                  if (isPiperVoice(name)) setPiperVoice(name);
                 } else {
                   setEngine("device");
                   setDeviceVoice(name);
@@ -274,6 +305,11 @@ export default function Listen() {
                   ))}
                 </optgroup>
               )}
+              <optgroup label="Free voices – natural, can download">
+                {PIPER_VOICES.map((v) => (
+                  <option key={v.id} value={`pi:${v.id}`}>{v.label}</option>
+                ))}
+              </optgroup>
               <optgroup label="This device – play only">
                 {deviceVoices.length === 0 && <option value="dev:">Default French voice</option>}
                 {deviceVoices.map((v) => (
@@ -314,7 +350,7 @@ export default function Listen() {
           ) : (
             <button type="button" className="btn" onClick={() => play(0)}>▶ Play all</button>
           )}
-          <button type="button" className="btn btn-secondary" onClick={download} disabled={busy !== "" || !useMicrosoft} title={useMicrosoft ? "" : "Choose a Microsoft voice to download"}>
+          <button type="button" className="btn btn-secondary" onClick={download} disabled={busy !== "" || !canDownload} title={canDownload ? "" : "Choose one of the free voices to download"}>
             {busy === "download" ? "Preparing…" : "⬇ Download MP3"}
           </button>
         </div>
@@ -441,7 +477,7 @@ function Practice({ sentence, onListen, language, microsoft }: { sentence: strin
                 ))}
               </p>
               <p className="small muted">
-                This quick check uses your browser's speech recognition. Switch on the Microsoft voices for a real pronunciation score.
+                This quick check uses your browser's speech recognition: green words were understood, red ones were not. Say a red word again on its own after the native voice.
               </p>
             </div>
           )}
