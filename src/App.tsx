@@ -18,6 +18,7 @@ const pages = {
   Review: () => import("./pages/Review.tsx"),
   Listen: () => import("./pages/Listen.tsx"),
   Exam: () => import("./pages/Exam.tsx"),
+  Plan: () => import("./pages/Plan.tsx"),
   Settings: () => import("./pages/Settings.tsx"),
   Admin: () => import("./pages/Admin.tsx"),
   Unsubscribe: () => import("./pages/Unsubscribe.tsx"),
@@ -33,6 +34,7 @@ const Archive = lazy(pages.Archive);
 const Review = lazy(pages.Review);
 const Listen = lazy(pages.Listen);
 const Exam = lazy(pages.Exam);
+const Plan = lazy(pages.Plan);
 const Settings = lazy(pages.Settings);
 const Admin = lazy(pages.Admin);
 const Unsubscribe = lazy(pages.Unsubscribe);
@@ -129,6 +131,7 @@ export default function App() {
         <Route path="/review" element={<Protected><Review /></Protected>} />
         <Route path="/listen" element={<Protected needsLevel={false}><Listen /></Protected>} />
         <Route path="/exam" element={<Protected needsLevel={false}><Exam /></Protected>} />
+        <Route path="/plan" element={<Protected needsLevel={false}><Plan /></Protected>} />
         <Route path="/settings" element={<Protected needsLevel={false}><Settings /></Protected>} />
         <Route path="/admin" element={<Protected admin><Admin /></Protected>} />
         <Route path="*" element={<div className="container narrow"><h1>Page not found</h1><a href="/">Go home</a></div>} />

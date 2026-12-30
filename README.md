@@ -50,6 +50,9 @@ A separate page (**Listen & repeat** in the menu) for pronunciation practice wit
 
 **Microsoft voices:** create a free Azure *Speech service* resource (pricing tier F0), then set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on Netlify. The key stays on the server: the page calls `/api/voice/speak` and `/api/voice/score`, which only signed-in users can use. Recordings sent for scoring are not stored.
 
+### Study plan
+A page (**Study plan** in the menu) that answers “how many hours a day do I need?”. Choose a starting level, a target (B2, C1 or C2), a timeline of 5–24 months and study days per week. The months are split across the levels in proportion to the hours each needs (A1 100, A2 100, B1 200, B2 250, C1 300, C2 300; adjustable), and each level shows its hours per day, dates and pace. Each level lists its 12 topics (the course lessons) with hours per topic (60% of the level's hours; the rest is practice) and an 8-question quiz per topic, marked on the server (`/api/plan/quiz/:level/:seq`, pass mark 80%). Settings and passed quizzes are kept in the browser. Logic in `shared/plan.ts`.
+
 ### TCF Canada practice exam
 A separate page (**TCF Canada exam** in the menu) with a practice exam in the TCF Canada format: listening (39 questions, 35 min, each recording heard once), reading (39 questions, 60 min), writing (3 tasks, 60 min, 60–120 / 120–150 / 120–180 words) and speaking (3 tasks, 12 min, recorded in the browser). A quick version uses every third question and a third of the time.
 - The questions are original (`data/tcf/mock1.ts`), ordered from A1 to C2 like the real test. Listening recordings are read by Edge's natural voices when available, otherwise the device's French voice or Jessica.
