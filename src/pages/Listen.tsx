@@ -44,6 +44,12 @@ function useStored<T>(key: string, initial: T) {
   return [value, setValue] as const;
 }
 
+/** "Microsoft Denise Online (Natural) - French (France)" → "Denise – France". */
+function edgeLabel(v: SpeechSynthesisVoice): string {
+  const m = /Microsoft\s+(.+?)\s+Online.*?French\s*\(([^)]+)\)/i.exec(v.name);
+  return m ? `${m[1]} – ${m[2]}` : v.name;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const isNeural = (v: string): v is NeuralVoiceId => NEURAL_VOICES.some((n) => n.id === v);
 
@@ -55,7 +61,7 @@ export default function Listen() {
   const [engine, setEngine] = useStored<Engine>("engine", "microsoft");
   const [neuralVoice, setNeuralVoice] = useStored<NeuralVoiceId>("neural-voice", "fr-FR-DeniseNeural");
   const [deviceVoice, setDeviceVoice] = useStored("device-voice", "");
-  const [piperVoice, setPiperVoice] = useStored<PiperVoiceId>("piper-voice", "siwis");
+  const [piperVoice, setPiperVoice] = useStored<PiperVoiceId>("piper-voice", "jessica");
   const [rate, setRate] = useStored("rate", 0.9);
   const [reps, setReps] = useStored("reps", 2);
   const [gap, setGap] = useStored("gap", "shadow");
@@ -77,18 +83,25 @@ export default function Listen() {
   const usePiper = !useMicrosoft && engine !== "device";
   const canDownload = useMicrosoft || usePiper;
   const voiceId = isNeural(neuralVoice) ? neuralVoice : "fr-FR-DeniseNeural";
-  const piperId: PiperVoiceId = isPiperVoice(piperVoice) ? piperVoice : "siwis";
+  const piperId: PiperVoiceId = isPiperVoice(piperVoice) ? piperVoice : "jessica";
   const piperMb = PIPER_VOICES.find((v) => v.id === piperId)?.mb ?? 65;
   const voiceProgress = (pct: number) => setMessage(`Downloading the voice (one time only, about ${piperMb} MB): ${pct}%`);
 
+  // Edge adds its online voices a moment after the page loads, so keep listening.
   useEffect(() => {
-    deviceFrenchVoices().then((vs) => {
-      setDeviceVoices(vs);
-      if (vs.length && !vs.some((v) => v.name === deviceVoice)) setDeviceVoice(vs[0].name);
-    });
-    // Only on first load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!("speechSynthesis" in window)) return;
+    const refresh = () => setDeviceVoices(window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("fr")));
+    deviceFrenchVoices().then(refresh);
+    window.speechSynthesis.addEventListener("voiceschanged", refresh);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", refresh);
   }, []);
+
+  // Only the natural (Edge "Online (Natural)") voices are listed when the browser has them.
+  const naturalVoices = deviceVoices.filter((v) => /natural|online/i.test(v.name));
+  const shownDeviceVoices = naturalVoices.length ? naturalVoices : deviceVoices;
+  useEffect(() => {
+    if (shownDeviceVoices.length && !shownDeviceVoices.some((v) => v.name === deviceVoice)) setDeviceVoice(shownDeviceVoices[0].name);
+  }, [shownDeviceVoices, deviceVoice, setDeviceVoice]);
 
   const stop = useCallback(() => {
     run.current++;
@@ -274,9 +287,12 @@ export default function Listen() {
         <h2>2. Listen and repeat</h2>
         {usePiper && (
           <p className="small muted">
-            Free voices run on this device. The first time you use one, it downloads once (about {piperMb} MB, best on Wi‑Fi); after
-            that it starts straight away, even offline. Device voices play only and can't be downloaded.
+            Jessica runs on this device. The first time, she downloads once (about {piperMb} MB, best on Wi‑Fi); after that she starts
+            straight away, even offline.
           </p>
+        )}
+        {status.data && naturalVoices.length === 0 && (
+          <p className="small muted">For the most natural voices (Denise, Henri, Vivienne…), open this page in Microsoft Edge.</p>
         )}
         <div className="listen-controls">
           <label className="field">
@@ -284,7 +300,8 @@ export default function Listen() {
             <select
               value={useMicrosoft ? `ms:${voiceId}` : usePiper ? `pi:${piperId}` : `dev:${deviceVoice}`}
               onChange={(e) => {
-                const [kind, name] = [e.target.value.slice(0, 3), e.target.value.slice(3)];
+                const cut = e.target.value.indexOf(":");
+                const [kind, name] = [e.target.value.slice(0, cut + 1), e.target.value.slice(cut + 1)];
                 stop();
                 if (kind === "ms:") {
                   setEngine("microsoft");
@@ -305,17 +322,26 @@ export default function Listen() {
                   ))}
                 </optgroup>
               )}
-              <optgroup label="Free voices – natural, can download">
+              {naturalVoices.length > 0 && (
+                <optgroup label="Microsoft Edge – natural, play only">
+                  {naturalVoices.map((v) => (
+                    <option key={v.name} value={`dev:${v.name}`}>{edgeLabel(v)}</option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="Free voice – can download">
                 {PIPER_VOICES.map((v) => (
                   <option key={v.id} value={`pi:${v.id}`}>{v.label}</option>
                 ))}
               </optgroup>
-              <optgroup label="This device – play only">
-                {deviceVoices.length === 0 && <option value="dev:">Default French voice</option>}
-                {deviceVoices.map((v) => (
-                  <option key={v.name} value={`dev:${v.name}`}>{v.name} ({v.lang})</option>
-                ))}
-              </optgroup>
+              {naturalVoices.length === 0 && (
+                <optgroup label="This device – play only">
+                  {deviceVoices.length === 0 && <option value="dev:">Default French voice</option>}
+                  {deviceVoices.map((v) => (
+                    <option key={v.name} value={`dev:${v.name}`}>{v.name} ({v.lang})</option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
           <label className="field">

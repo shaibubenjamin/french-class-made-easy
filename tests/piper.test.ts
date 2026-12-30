@@ -3,8 +3,8 @@ import { drillSamples, isPiperVoice, PIPER_VOICES, toInt16 } from "../src/lib/pi
 
 describe("free voices", () => {
   it("knows its voices", () => {
-    expect(PIPER_VOICES.map((v) => v.id)).toEqual(["siwis", "tom", "jessica", "pierre"]);
-    expect(isPiperVoice("tom")).toBe(true);
+    expect(PIPER_VOICES.map((v) => v.id)).toEqual(["jessica"]);
+    expect(isPiperVoice("jessica")).toBe(true);
     expect(isPiperVoice("fr-FR-DeniseNeural")).toBe(false);
   });
 

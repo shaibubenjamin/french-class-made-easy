@@ -11,10 +11,7 @@ const LAME_URL = "https://esm.sh/@breezystack/lamejs@1.2.7";
 const CACHE = "parlons-piper-v1";
 
 export const PIPER_VOICES = [
-  { id: "siwis", label: "Siwis – woman, France", path: "siwis/medium/fr_FR-siwis-medium", speaker: 0, mb: 63 },
-  { id: "tom", label: "Tom – man, France", path: "tom/medium/fr_FR-tom-medium", speaker: 0, mb: 64 },
   { id: "jessica", label: "Jessica – woman, France", path: "upmc/medium/fr_FR-upmc-medium", speaker: 0, mb: 77 },
-  { id: "pierre", label: "Pierre – man, France", path: "upmc/medium/fr_FR-upmc-medium", speaker: 1, mb: 77 },
 ] as const;
 export type PiperVoiceId = (typeof PIPER_VOICES)[number]["id"];
 export const isPiperVoice = (v: string): v is PiperVoiceId => PIPER_VOICES.some((p) => p.id === v);
@@ -150,7 +147,7 @@ export function piperSpeak(text: string, voice: PiperVoiceId, rate: number, onPr
         input_lengths: new o.Tensor("int64", BigInt64Array.from([BigInt(ids.length)])),
         scales: new o.Tensor("float32", Float32Array.from([i.noise_scale, i.length_scale / rate, i.noise_w])),
       };
-      if (v.id === "jessica" || v.id === "pierre") feeds.sid = new o.Tensor("int64", BigInt64Array.from([BigInt(v.speaker)]));
+      if (v.path.startsWith("upmc/")) feeds.sid = new o.Tensor("int64", BigInt64Array.from([BigInt(v.speaker)]));
       const { output } = await session.run(feeds);
       return { samples: Float32Array.from(output.data), sampleRate: config.audio.sample_rate };
     })();

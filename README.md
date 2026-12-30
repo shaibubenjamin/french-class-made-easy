@@ -41,10 +41,11 @@ tests/                   Vitest: logic, placement, and validation of every lesso
 A separate page (**Listen & repeat** in the menu) for pronunciation practice with any text:
 - Paste French, or paste English and translate it in the browser (a free model that downloads once, about 100 MB).
 - Each sentence plays a chosen number of times with a pause long enough to repeat it aloud. You can loop the whole text.
-- **Free voices** (Siwis, Tom, Jessica and Pierre, all from France) are open-source Piper voices that run in the browser: no account or key. Each downloads once (60–75 MB) and is kept in the browser's cache, so it works offline afterwards. See `src/lib/piper.ts`.
+- **Microsoft Edge voices:** opened in Edge, the page lists Edge's natural French voices (Denise, Henri, Vivienne and others; play only).
+- **Jessica** (France) is an open-source Piper voice that runs in the browser: no account or key. It downloads once (about 77 MB) and is kept in the browser's cache, so it works offline afterwards. See `src/lib/piper.ts`.
 - **Microsoft neural voices** (Denise and Henri from France; Sylvie, Antoine and Jean from Canada) appear as well when the Azure settings below are on.
-- The device's own French voices are listed too (play only).
-- **Download MP3:** the whole drill, with repeats and pauses, as one file to play on repeat on a phone. Works with the free and Microsoft voices.
+- In other browsers, the device's own French voices are listed instead of Edge's (play only).
+- **Download MP3:** the whole drill, with repeats and pauses, as one file to play on repeat on a phone. Works with Jessica and the Azure voices.
 - **Check my pronunciation:** record one sentence. With the Microsoft settings on, it gets overall, accuracy, fluency and completeness scores and a colour for each word. Without them, the browser's speech recognition gives a quick word check.
 
 **Microsoft voices:** create a free Azure *Speech service* resource (pricing tier F0), then set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on Netlify. The key stays on the server: the page calls `/api/voice/speak` and `/api/voice/score`, which only signed-in users can use. Recordings sent for scoring are not stored.
