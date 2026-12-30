@@ -25,6 +25,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                   <NavLink to="/review">Review</NavLink>
                 </>
               )}
+              <NavLink to="/listen">Listen &amp; repeat</NavLink>
               <NavLink to="/settings">Settings</NavLink>
               {me?.profile.is_admin && <NavLink to="/admin">Admin</NavLink>}
               <a

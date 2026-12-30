@@ -37,6 +37,16 @@ tests/                   Vitest: logic, placement, and validation of every lesso
   - Recordings stay on your device; only the transcript and score are saved.
   - Automatic transcription works in Chrome, Edge and Android. Safari support varies; recording and self-check work everywhere.
 
+### Listen & repeat
+A separate page (**Listen & repeat** in the menu) for pronunciation practice with any text:
+- Paste French, or paste English and translate it in the browser (a free model that downloads once, about 100 MB).
+- Each sentence plays a chosen number of times with a pause long enough to repeat it aloud. You can loop the whole text.
+- **Microsoft neural voices** (Denise and Henri from France; Sylvie, Antoine and Jean from Canada) sound native. Without them the page uses the device's voice.
+- **Download MP3:** the whole drill, with repeats and pauses, as one file to play on repeat on a phone.
+- **Check my pronunciation:** record one sentence. With the Microsoft settings on, it gets overall, accuracy, fluency and completeness scores and a colour for each word. Without them, the browser's speech recognition gives a quick word check.
+
+**Microsoft voices:** create a free Azure *Speech service* resource (pricing tier F0), then set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on Netlify. The key stays on the server: the page calls `/api/voice/speak` and `/api/voice/score`, which only signed-in users can use. Recordings sent for scoring are not stored.
+
 ### Progress rules
 - **Lesson score:** the share of practice and reading questions answered correctly. You can redo a lesson to raise it.
 - **Moving up:** you can move up a level only after completing all 12 lessons with an **average of 80% or more**. You can't jump ahead to a higher level manually; the placement quiz can still place you higher.

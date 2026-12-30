@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-async function authHeader(): Promise<Record<string, string>> {
+export async function authHeader(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
   return data.session ? { authorization: `Bearer ${data.session.access_token}` } : {};
 }
