@@ -23,7 +23,7 @@ export default function Review() {
       <p className="muted">
         {data.fromMistakes
           ? "A second look at today's mistakes. Try to answer before revealing."
-          : "No mistakes to review today — here's some vocabulary instead."}
+          : "No mistakes to review today, so here are some words to revise instead."}
       </p>
       {data.items.length === 0 ? (
         <Alert>Nothing to review yet. <Link to="/lesson/today">Start today's lesson</Link>.</Alert>

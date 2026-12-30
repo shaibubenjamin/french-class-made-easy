@@ -50,6 +50,17 @@ A separate page (**Listen & repeat** in the menu) for pronunciation practice wit
 
 **Microsoft voices:** create a free Azure *Speech service* resource (pricing tier F0), then set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on Netlify. The key stays on the server: the page calls `/api/voice/speak` and `/api/voice/score`, which only signed-in users can use. Recordings sent for scoring are not stored.
 
+### Today, Practice and achievements
+
+- The menu has four places: **Today**, **Plan**, **Lessons** and **Practice**, plus a gear for settings.
+- **Today** is a numbered list for the day: set a plan (first visit only), the next lesson, speaking time in Listen & repeat (minutes from the plan), and review. Speaking and review are ticked off by the learner and reset each day.
+- **Your progress** on Today shows days practised this week against last week, lessons, longest streak, speaking answers and 13 achievements (`shared/achievements.ts`). New ones are flagged once. The Sunday email opens with a short line about the week.
+- **Practice** groups Sounds of French, Listen & repeat, Review and the TCF exam, each with when to use it.
+- **Sounds of French** (`/sounds`) covers u/ou, nasal vowels, é/è, the r, silent endings, liaison and rhythm, with listen and say-it buttons.
+- Lessons go Words, Grammar, Listen, **Speak**, Practice, Write, so speaking comes before the written exercises. Every word and example has a 🎙️ button, and nouns show m./f. from their article.
+- One voice speed (0.5×, 0.75×, 1×, 1.5×, 2×) applies across lessons, Listen & repeat and the exam model answers. Exam listening stays at 1×, as in the real test.
+- The study plan shows a balanced day per level, with speaking at a quarter of every day from A1.
+
 ### Study plan
 A page (**Study plan** in the menu) that answers “how many hours a day do I need?”. Choose a starting level, a target (B2, C1 or C2), a timeline of 5–24 months and study days per week. The months are split across the levels in proportion to the hours each needs (A1 100, A2 100, B1 200, B2 250, C1 300, C2 300; adjustable), and each level shows its hours per day, dates and pace. Each level lists its 12 topics (the course lessons) with hours per topic (60% of the level's hours; the rest is practice) and an 8-question quiz per topic, marked on the server (`/api/plan/quiz/:level/:seq`, pass mark 80%). Settings and passed quizzes are kept in the browser. Logic in `shared/plan.ts`.
 

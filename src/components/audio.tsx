@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, errorMessage } from "../lib/api.ts";
-import { recognitionSupported, recordingSupported, speak, stopSpeaking, ttsSupported, useRecorder } from "../lib/speech.ts";
+import { recognitionSupported, recordingSupported, speak, SPEEDS, stopSpeaking, ttsSupported, useRecorder, useSpeed } from "../lib/speech.ts";
 import { track } from "../lib/analytics.ts";
 import type { GradeResponse } from "../lib/types.ts";
 import { keywordHits, keywordLabel, readAloudScore } from "../../shared/speech.ts";
@@ -8,8 +8,23 @@ import { PASS_MARK } from "../../shared/progression.ts";
 import type { Level } from "../../shared/levels.ts";
 import { Alert } from "./ui.tsx";
 
+/** Speed buttons: 0.5×, 0.75×, 1×, 1.5×, 2×. The choice applies across the app. */
+export function SpeedPicker({ label = "Speed" }: { label?: string }) {
+  const [s, set] = useSpeed();
+  return (
+    <div className="speed-picker" role="radiogroup" aria-label={label || "Voice speed"}>
+      {label && <span className="small muted">{label}</span>}
+      {SPEEDS.map((v) => (
+        <button key={v} type="button" role="radio" aria-checked={s === v} className={s === v ? "on" : ""} onClick={() => set(v)}>
+          {v}×
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Small 🔊 button that reads French text aloud. */
-export function SpeakButton({ text, label = "Listen", rate = 1 }: { text: string; label?: string; rate?: number }) {
+export function SpeakButton({ text, label = "Listen", rate }: { text: string; label?: string; rate?: number }) {
   if (!ttsSupported) return null;
   return (
     <button type="button" className="icon-btn" aria-label={`${label}: ${text}`} title={label} onClick={() => speak(text, { rate })}>
@@ -21,7 +36,6 @@ export function SpeakButton({ text, label = "Listen", rate = 1 }: { text: string
 /** Play / stop a longer text, at normal or slow speed. */
 export function ListenPlayer({ text, label = "Listen" }: { text: string; label?: string }) {
   const [playing, setPlaying] = useState(false);
-  const [slow, setSlow] = useState(false);
   useEffect(() => () => stopSpeaking(), []);
   if (!ttsSupported) return <p className="small muted">Audio isn't available in this browser.</p>;
   return (
@@ -35,16 +49,39 @@ export function ListenPlayer({ text, label = "Listen" }: { text: string; label?:
             setPlaying(false);
           } else {
             setPlaying(true);
-            speak(text, { rate: slow ? 0.75 : 1, onEnd: () => setPlaying(false) });
+            speak(text, { onEnd: () => setPlaying(false) });
           }
         }}
       >
         {playing ? "⏹ Stop" : `▶ ${label}`}
       </button>
-      <label className="checkbox small" style={{ alignItems: "center", margin: 0 }}>
-        <input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} /> Slower
-      </label>
+      <SpeedPicker />
     </div>
+  );
+}
+
+/** 🎙️ next to a word or sentence: say it, and see whether the browser understood you. */
+export function SayIt({ text }: { text: string }) {
+  const rec = useRecorder(8);
+  if (!recordingSupported) return null;
+  const result = recognitionSupported && rec.status === "done" ? readAloudScore(text, rec.transcript) : null;
+  const ok = result ? result.score >= PASS_MARK : null;
+  return (
+    <span className="say-it">
+      {rec.status === "recording" ? (
+        <button type="button" className="icon-btn mic-on" aria-label="Stop recording" title="Stop" onClick={rec.stop}>⏹</button>
+      ) : (
+        <button type="button" className="icon-btn" aria-label={`Say it: ${text}`} title="Say it" onClick={rec.start}>🎙️</button>
+      )}
+      {rec.status === "done" && (
+        <span className={`small say-result ${ok === true ? "good" : ok === false ? "retry" : ""}`} role="status">
+          {ok === true ? "✓ Understood" : ok === false ? `Heard « ${rec.transcript || "…"} ». Try again.` : "Recorded"}
+          {rec.audioUrl && (
+            <button type="button" className="link-btn" onClick={() => new Audio(rec.audioUrl!).play()}>Play me</button>
+          )}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -72,10 +109,10 @@ export function Dictation({ lessonId, refId, sentence, n }: { lessonId: string; 
 
   return (
     <form className="exercise" onSubmit={check}>
-      <p style={{ fontWeight: 500 }}>Sentence {n} — listen, then type what you hear.</p>
+      <p style={{ fontWeight: 500 }}>Sentence {n}: listen, then type what you hear.</p>
       <div className="row" style={{ marginBottom: 10 }}>
         <button type="button" className="btn btn-secondary" onClick={() => speak(sentence)}>▶ Play</button>
-        <button type="button" className="btn btn-ghost" onClick={() => speak(sentence, { rate: 0.7 })}>🐢 Slowly</button>
+        <button type="button" className="btn btn-ghost" onClick={() => speak(sentence, { rate: 0.5 })}>🐢 Half speed</button>
       </div>
       <label className="sr-only" htmlFor={`dict-${refId}`}>What you heard</label>
       <input
@@ -100,7 +137,7 @@ export function Dictation({ lessonId, refId, sentence, n }: { lessonId: string; 
           <p>
             <strong>{result.is_correct ? "Bravo !" : "Not quite."}</strong> The sentence was: <span lang="fr">{result.correct_answer}</span>
           </p>
-          {result.accent_warning && <p>Almost perfect — check your accents.</p>}
+          {result.accent_warning && <p>Almost: check your accents.</p>}
         </div>
       )}
     </form>
@@ -161,7 +198,7 @@ export function ReadAloud({ lessonId, refId, sentence, n }: { lessonId: string; 
           : sentence}
       </p>
       <div className="row">
-        {ttsSupported && <button type="button" className="btn btn-secondary" onClick={() => speak(sentence, { rate: 0.85 })}>🔊 Hear it</button>}
+        {ttsSupported && <button type="button" className="btn btn-secondary" onClick={() => speak(sentence)}>🔊 Hear it</button>}
         <MicButton rec={rec} />
       </div>
       {rec.status === "recording" && <p className="small muted" style={{ marginTop: 8 }}>🔴 Recording… read the sentence, then press Stop. {rec.interim && <em lang="fr">« {rec.interim} »</em>}</p>}
@@ -171,7 +208,7 @@ export function ReadAloud({ lessonId, refId, sentence, n }: { lessonId: string; 
           {result ? (
             <>
               <p>
-                <strong>{result.score}% recognised</strong> — {result.score >= PASS_MARK ? "très bien !" : "words in red weren't recognised. Listen again and retry."}
+                <strong>{result.score}% of the words recognised.</strong> {result.score >= PASS_MARK ? "Très bien !" : "The words in red weren't recognised. Listen again, then try once more."}
               </p>
               <p className="small">We heard: <span lang="fr">« {rec.transcript || "…"} »</span></p>
             </>
@@ -222,7 +259,7 @@ export function SpeakFreely({ lessonId, task }: { lessonId: string; task: { prom
       </div>
       <div className="row">
         <MicButton rec={rec} />
-        <span className="small muted">Up to 2 minutes. Speak naturally — mistakes are fine!</span>
+        <span className="small muted">Up to 2 minutes. Mistakes are normal: keep talking.</span>
       </div>
       {rec.status === "recording" && (
         <p className="small muted">🔴 Recording… {rec.interim && <em lang="fr">« {rec.interim} »</em>}</p>
@@ -238,7 +275,7 @@ export function SpeakFreely({ lessonId, task }: { lessonId: string; task: { prom
                 </strong>{" "}
                 · {rec.seconds}s
               </p>
-              <p className="small" lang="fr">We heard: « {rec.transcript || "(nothing recognised — speak a little closer to the microphone)"} »</p>
+              <p className="small" lang="fr">We heard: « {rec.transcript || "(nothing recognised: try a little closer to the microphone)"} »</p>
             </>
           ) : (
             <p className="small muted">Automatic feedback needs Chrome or Edge. Listen back and use the checklist below.</p>
@@ -278,10 +315,10 @@ export function youtubeLinks(level: Level, topic: string, theme: string) {
       href: yt(`${theme.replace(/[!?.]/g, "")} ${beginner ? "français facile" : advanced ? "reportage" : "en français"}`),
     },
     beginner
-      ? { label: "Easy French — street interviews (subtitled)", href: yt("Easy French street interview") }
+      ? { label: "Easy French: street interviews with subtitles", href: yt("Easy French street interview") }
       : advanced
-        ? { label: "France Culture — podcasts & debates", href: yt("France Culture") }
-        : { label: "innerFrench — natural French at B1–B2", href: yt("innerFrench") },
+        ? { label: "France Culture: podcasts and debates", href: yt("France Culture") }
+        : { label: "innerFrench: natural French for B1–B2", href: yt("innerFrench") },
   ];
 }
 

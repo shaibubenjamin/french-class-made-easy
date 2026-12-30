@@ -99,3 +99,67 @@ export function formatHours(h: number): string {
 
 /** Quiz pass mark, the same as the course's level gate. */
 export const PASS_MARK = 0.8;
+
+// ---------------------------------------------------------------------------
+// A balanced day. Beginners usually overdo grammar and leave speaking for
+// later; this split keeps speaking and listening in every day from the start.
+// ---------------------------------------------------------------------------
+
+export type Skill = "speaking" | "listening" | "words" | "reading" | "writing";
+
+/** Percent of each day per skill, by the level being worked towards. */
+export const SKILL_MIX: Record<Band["to"], Record<Skill, number>> = {
+  A1: { speaking: 25, listening: 30, words: 30, reading: 10, writing: 5 },
+  A2: { speaking: 25, listening: 25, words: 25, reading: 15, writing: 10 },
+  B1: { speaking: 25, listening: 25, words: 20, reading: 15, writing: 15 },
+  B2: { speaking: 25, listening: 20, words: 15, reading: 20, writing: 20 },
+  C1: { speaking: 25, listening: 20, words: 10, reading: 25, writing: 20 },
+  C2: { speaking: 25, listening: 20, words: 10, reading: 25, writing: 20 },
+};
+
+/** Minutes per skill for one study day, rounded to 5 minutes (at least 5 each). */
+export function dayMix(level: Band["to"], perDayHours: number): { skill: Skill; minutes: number }[] {
+  const total = Math.round(perDayHours * 60);
+  return (Object.entries(SKILL_MIX[level]) as [Skill, number][]).map(([skill, pct]) => ({
+    skill,
+    minutes: Math.max(5, Math.round((total * pct) / 100 / 5) * 5),
+  }));
+}
+
+export interface PlanSettings {
+  start: Stage;
+  target: Stage;
+  months: number;
+  days: number;
+  startDate: string;
+  split: number[] | null;
+  hours: Record<Band["to"], number>;
+}
+
+export const PLAN_STORE = "parlons-plan-v1";
+
+export interface PlanRow {
+  band: Band;
+  months: number;
+  from: Date;
+  to: Date;
+  perDay: number;
+}
+
+/** Each level of the plan with its months, dates and hours per day. */
+export function schedule(s: PlanSettings): PlanRow[] {
+  const list = bands(s.start, s.target, s.hours);
+  const split = s.split && s.split.length === list.length ? s.split : suggestMonths(list, s.months);
+  const begin = new Date(`${s.startDate}T12:00:00`);
+  let done = 0;
+  return list.map((band, i) => {
+    const from = addMonths(begin, done);
+    done += split[i];
+    return { band, months: split[i], from, to: addMonths(begin, done), perDay: hoursPerDay(band.hours, split[i], s.days) };
+  });
+}
+
+/** The level of the plan that `day` falls in (the first before it starts, the last after it ends). */
+export function rowFor(rows: PlanRow[], day: Date): PlanRow | undefined {
+  return rows.find((r) => day < r.to) ?? rows[rows.length - 1];
+}

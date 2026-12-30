@@ -17,6 +17,44 @@ function frenchVoice(): SpeechSynthesisVoice | undefined {
   );
 }
 
+// One playback speed for the whole app (lessons, Listen & repeat, model answers).
+export const SPEEDS = [0.5, 0.75, 1, 1.5, 2] as const;
+const SPEED_KEY = "parlons-speed";
+const speedListeners = new Set<(s: number) => void>();
+let speed = (() => {
+  try {
+    const v = Number(localStorage.getItem(SPEED_KEY));
+    return SPEEDS.includes(v as (typeof SPEEDS)[number]) ? v : 1;
+  } catch {
+    return 1;
+  }
+})();
+
+export function getSpeed(): number {
+  return speed;
+}
+
+export function setSpeed(s: number) {
+  speed = s;
+  try {
+    localStorage.setItem(SPEED_KEY, String(s));
+  } catch {
+    // storage unavailable
+  }
+  speedListeners.forEach((f) => f(s));
+}
+
+export function useSpeed(): [number, (s: number) => void] {
+  const [s, set] = useState(speed);
+  useEffect(() => {
+    speedListeners.add(set);
+    return () => {
+      speedListeners.delete(set);
+    };
+  }, []);
+  return [s, setSpeed];
+}
+
 export function hasFrenchVoice(): boolean {
   return ttsSupported && Boolean(frenchVoice());
 }
@@ -32,7 +70,7 @@ export function speak(text: string, opts: { rate?: number; onEnd?: () => void } 
     const u = new SpeechSynthesisUtterance(part);
     u.lang = "fr-FR";
     if (voice) u.voice = voice;
-    u.rate = opts.rate ?? 1;
+    u.rate = opts.rate ?? speed;
     if (i === parts.length - 1) {
       u.onend = () => opts.onEnd?.();
       u.onerror = () => opts.onEnd?.();

@@ -13,7 +13,19 @@ export default function Settings() {
   if (!me) return null;
   return (
     <div className="container narrow stack">
-      <h1>Settings</h1>
+      <div className="row spread">
+        <h1 style={{ margin: 0 }}>Settings</h1>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={async () => {
+            await signOut();
+            navigate("/");
+          }}
+        >
+          Sign out
+        </button>
+      </div>
       <ProfileForm key={`p-${me.profile.id}`} onSaved={refresh} />
       <EmailForm key={`e-${me.profile.id}`} initial={me.preferences} optedIn={Boolean(me.profile.email_opt_in_at)} onSaved={refresh} />
       <DataSection
@@ -155,7 +167,7 @@ function EmailForm({ initial, optedIn, onSaved }: { initial: EmailPreferences; o
             <input type="checkbox" checked={prefs.weekly} onChange={(e) => setPrefs({ ...prefs, weekly: e.target.checked })} />
             <span>
               Weekly summary
-              <span className="hint" style={{ display: "block", fontWeight: 400 }}>Sundays at 17:00 — streak, lessons completed and words learned.</span>
+              <span className="hint" style={{ display: "block", fontWeight: 400 }}>Sundays at 17:00: your streak, lessons completed and words learned.</span>
             </span>
           </label>
         </div>

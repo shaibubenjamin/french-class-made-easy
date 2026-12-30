@@ -202,6 +202,15 @@ export function eveningEmail(opts: {
   };
 }
 
+/** One honest sentence about the week, so the summary reads like a note and not a table. */
+export function weeklyNote(streak: number, lessons: number): string {
+  if (streak >= 30) return `${streak} days in a row. That habit is the hard part, and you have it.`;
+  if (streak >= 7) return `A ${streak}-day streak. A full week or more without a break. Keep the same time each day and it gets easier.`;
+  if (lessons >= 5) return `${lessons} lessons this week. That's a strong week.`;
+  if (lessons >= 1) return `${lessons === 1 ? "One lesson" : `${lessons} lessons`} this week. Ten minutes a day, every day, beats one long session at the weekend.`;
+  return "No lessons this week. That happens. One short lesson tomorrow is enough to start again.";
+}
+
 export function weeklyEmail(opts: {
   userId: string;
   to: string;
@@ -211,6 +220,7 @@ export function weeklyEmail(opts: {
   wordsLearned: number;
 }) {
   const cta = link("/dashboard", "weekly");
+  const note = weeklyNote(opts.streak, opts.lessonsCompleted);
   const stats: [string, number][] = [
     ["Day streak", opts.streak],
     ["Lessons this week", opts.lessonsCompleted],
@@ -229,11 +239,11 @@ export function weeklyEmail(opts: {
     html: layout({
       userId: opts.userId,
       preheader: `${opts.lessonsCompleted} lessons and ${opts.wordsLearned} words this week.`,
-      body: `<p>${esc(hello(opts.name))}</p><p>Here's your week:</p>
+      body: `<p>${esc(hello(opts.name))}</p><p>${esc(note)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cells}</tr></table>
 ${button(cta, "See your progress")}`,
     }),
-    text: `${hello(opts.name)}\n\nYour week:\n${stats.map(([l, n]) => `- ${l}: ${n}`).join("\n")}\n\nSee your progress: ${cta}${footerText(opts.userId)}`,
+    text: `${hello(opts.name)}\n\n${note}\n${stats.map(([l, n]) => `- ${l}: ${n}`).join("\n")}\n\nSee your progress: ${cta}${footerText(opts.userId)}`,
   };
 }
 

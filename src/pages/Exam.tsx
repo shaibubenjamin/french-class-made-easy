@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "../components/ui.tsx";
-import { recognitionSupported, recordingSupported, useRecorder } from "../lib/speech.ts";
+import { getSpeed, recognitionSupported, recordingSupported, useRecorder } from "../lib/speech.ts";
+import { SpeedPicker } from "../components/audio.tsx";
 import { audioContext, deviceFrenchVoices, speakWithDevice } from "../lib/voice.ts";
 import { piperSpeak } from "../lib/piper.ts";
 import { MOCK_1 } from "../../data/tcf/mock1.ts";
@@ -127,16 +128,16 @@ function usePlayer() {
   useEffect(() => stop, [stop]);
 
   const play = useCallback(
-    async (lines: Line[], speakers: { f: Speaker; m: Speaker }) => {
+    async (lines: Line[], speakers: { f: Speaker; m: Speaker }, rate = 1) => {
       stop();
       const id = run.current;
       if (speakers.f.kind === "piper" || speakers.m.kind === "piper") audioContext().resume().catch(() => undefined);
       for (const line of lines) {
         if (id !== run.current) return;
         const who = speakers[line.v];
-        if (who.kind === "device") await speakWithDevice(line.t, who.name, 1);
+        if (who.kind === "device") await speakWithDevice(line.t, who.name, rate);
         else {
-          const pcm = await piperSpeak(line.t, "jessica", line.v === "m" ? 0.95 : 1);
+          const pcm = await piperSpeak(line.t, "jessica", rate);
           if (id !== run.current) return;
           const ac = audioContext();
           const buf = ac.createBuffer(1, pcm.samples.length, pcm.sampleRate);
@@ -716,7 +717,7 @@ function SpeakingTaskView({
               onClick={async () => {
                 setModelPlaying(true);
                 try {
-                  await player.play([{ v: "m", t: task.model.replace(/…/g, ".") }], speakers);
+                  await player.play([{ v: "m", t: task.model.replace(/…/g, ".") }], speakers, getSpeed());
                 } finally {
                   setModelPlaying(false);
                 }
@@ -725,6 +726,7 @@ function SpeakingTaskView({
               {modelPlaying ? "🔊 Playing…" : "▶ Hear the model answer"}
             </button>
             {modelPlaying && <button type="button" className="btn btn-secondary" onClick={() => { player.stop(); setModelPlaying(false); }}>⏹ Stop</button>}
+            <SpeedPicker />
           </div>
           <h3>Mark yourself</h3>
           <Checklist items={task.checklist} marks={marks} onChange={onMarks} />

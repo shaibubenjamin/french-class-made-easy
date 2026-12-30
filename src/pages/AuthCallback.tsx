@@ -33,7 +33,7 @@ export default function AuthCallback() {
         <div className="card">
           <h1>That link didn't work</h1>
           <p>{error ?? "We couldn't complete sign-in. The link may have expired."}</p>
-          <p className="muted">Links expire after an hour and can only be used once. Request a fresh one — it takes seconds.</p>
+          <p className="muted">Links expire after an hour and can only be used once. Request a new one.</p>
           <Link className="btn" to="/">Send me a new link</Link>
         </div>
       </div>

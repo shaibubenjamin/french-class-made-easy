@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Dictation, ListenPlayer, ReadAloud, SpeakButton, SpeakFreely, YouTubeBox } from "../components/audio.tsx";
+import { Dictation, ListenPlayer, ReadAloud, SayIt, SpeakButton, SpeakFreely, SpeedPicker, YouTubeBox } from "../components/audio.tsx";
 import { Exercise, WritingTask } from "../components/exercises.tsx";
 import { Alert, ProgressBar, Spinner } from "../components/ui.tsx";
 import { api, errorMessage, useApi } from "../lib/api.ts";
@@ -9,13 +9,14 @@ import { stopSpeaking } from "../lib/speech.ts";
 import { track } from "../lib/analytics.ts";
 import type { LessonView } from "../lib/types.ts";
 import { PASS_MARK } from "../../shared/progression.ts";
+import { nounGender } from "../../shared/gender.ts";
 
 const STEPS = [
   { id: "vocabulary", label: "Words", icon: "📖" },
   { id: "grammar", label: "Grammar", icon: "🧩" },
   { id: "listen", label: "Listen", icon: "🎧" },
-  { id: "practice", label: "Practice", icon: "✏️" },
   { id: "speak", label: "Speak", icon: "🎙️" },
+  { id: "practice", label: "Practice", icon: "✏️" },
   { id: "write", label: "Write", icon: "📝" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"] | "done";
@@ -120,6 +121,7 @@ export default function LessonPage() {
             <strong>
               {current.icon} Step {index + 1} of {STEPS.length} · {current.label}
             </strong>
+            <SpeedPicker label="Voice speed" />
           </div>
           <ProgressBar value={index + 1} max={STEPS.length} label="Lesson progress" />
           <nav aria-label="Lesson steps" className="step-dots">
@@ -150,13 +152,26 @@ export default function LessonPage() {
                 <input type="checkbox" checked={hideEnglish} onChange={(e) => setHideEnglish(e.target.checked)} /> Test me (hide English)
               </label>
             </div>
-            <p className="small muted">Tap 🔊 to hear each word. Say it out loud after the voice.</p>
+            <p className="small muted">
+              Tap 🔊 to hear a word, then 🎙️ to say it yourself. Learn each noun with its article (le, la, un, une): the gender is part of the
+              word. {lesson.level === "A1" && <>New to French sounds? Start with <Link to="/sounds">Sounds of French</Link>.</>}
+            </p>
             <div className="vocab">
               {c.vocabulary.map((v) => (
                 <div className="card vocab-card" key={v.fr}>
                   <div className="row spread" style={{ flexWrap: "nowrap" }}>
-                    <div className="fr" lang="fr">{v.fr}</div>
-                    <SpeakButton text={v.fr} label="Hear the word" />
+                    <div className="fr" lang="fr">
+                      {v.fr}
+                      {nounGender(v.fr) && (
+                        <span className={`gender gender-${nounGender(v.fr)}`} title={nounGender(v.fr) === "m" ? "masculine" : "feminine"}>
+                          {nounGender(v.fr) === "m" ? "m." : "f."}
+                        </span>
+                      )}
+                    </div>
+                    <span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                      <SpeakButton text={v.fr} label="Hear the word" />
+                      <SayIt text={v.fr} />
+                    </span>
                   </div>
                   <details open={!hideEnglish} key={String(hideEnglish)}>
                     <summary className="small muted">{hideEnglish ? "Show meaning" : "Meaning"}</summary>
@@ -180,7 +195,7 @@ export default function LessonPage() {
             <ul className="example-list" lang="fr">
               {c.grammar.examples.map((ex) => (
                 <li key={ex}>
-                  <SpeakButton text={ex} label="Hear the example" /> {ex}
+                  <SpeakButton text={ex} label="Hear the example" /> <SayIt text={ex} /> {ex}
                 </li>
               ))}
             </ul>
@@ -217,7 +232,7 @@ export default function LessonPage() {
         {step === "practice" && (
           <>
             <h2 ref={heading} tabIndex={-1}>Practice</h2>
-            <p className="small muted">Your score counts these exercises and the listening questions. Aim for {PASS_MARK}%.</p>
+            <p className="small muted">Your lesson score counts these exercises and the listening questions. Aim for {PASS_MARK}%.</p>
             {c.exercises.map((ex) => (
               <Exercise key={ex.id} lessonId={lesson.id} refId={ex.id} type={ex.type} prompt={ex.prompt} options={ex.options} initial={lesson.attempts[ex.id]} />
             ))}
@@ -228,7 +243,7 @@ export default function LessonPage() {
           <div className="stack">
             <div>
               <h2 ref={heading} tabIndex={-1}>Speak</h2>
-              <p className="muted">1. Read these sentences aloud. 2. Answer a question in your own words.</p>
+              <p className="muted">First read two sentences aloud, then answer a question in your own words. This comes before the written exercises on purpose: speak first, then write.</p>
             </div>
             <ReadAloud lessonId={lesson.id} refId="read1" n={1} sentence={c.grammar.examples[0]} />
             <ReadAloud lessonId={lesson.id} refId="read2" n={2} sentence={c.grammar.examples[1]} />
@@ -252,10 +267,13 @@ export default function LessonPage() {
                 ? `Above the ${PASS_MARK}% goal. This lesson counts towards moving up a level.`
                 : `To move up a level you need an average of ${PASS_MARK}%. Retry the exercises you missed to raise your score.`}
             </p>
+            <p className="small" style={{ maxWidth: 420, margin: "0 auto" }}>
+              Next on today's list: a few minutes of speaking in Listen &amp; repeat, then a look at your mistakes.
+            </p>
             <div className="row" style={{ justifyContent: "center" }}>
-              <button className="btn" onClick={() => navigate("/lesson/today")}>Next lesson →</button>
+              <Link className="btn" to="/dashboard">Back to today →</Link>
               {!passed && <button className="btn btn-secondary" onClick={() => go("practice")}>Improve my score</button>}
-              <Link className="btn btn-ghost" to="/dashboard">Dashboard</Link>
+              <button className="btn btn-ghost" onClick={() => navigate("/lesson/today")}>Next lesson</button>
             </div>
           </div>
         )}

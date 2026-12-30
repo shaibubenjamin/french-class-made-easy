@@ -29,7 +29,7 @@ export default function Archive() {
     <div className="container narrow">
       <h1>Your {me?.profile.current_level} course</h1>
       <p className="muted">
-        {done} of {items.length} lessons completed. Open any lesson at any time — lessons under {PASS_MARK}% can be redone to raise
+        {done} of {items.length} lessons completed. You can open any lesson at any time, and redo lessons under {PASS_MARK}% can be redone to raise
         your score.
       </p>
       <div style={{ marginBottom: 16 }}>

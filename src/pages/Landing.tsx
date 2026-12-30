@@ -6,18 +6,18 @@ import { useSession } from "../lib/session.tsx";
 import { LEVELS, LEVEL_INFO } from "../../shared/levels.ts";
 
 const LESSON_PARTS = [
-  { icon: "📖", title: "Words", text: "8 new words with audio and example sentences." },
-  { icon: "🧩", title: "Grammar", text: "One clear rule at a time, with spoken examples." },
-  { icon: "🎧", title: "Listen", text: "Hear the text first, then dictation and videos." },
-  { icon: "✏️", title: "Practice", text: "Quick exercises with instant corrections." },
-  { icon: "🎙️", title: "Speak", text: "Record yourself and see what was understood." },
-  { icon: "📝", title: "Write", text: "Short writing tasks with a model answer." },
+  { icon: "📖", title: "Words", text: "8 new words. Hear each one, then say it into the microphone." },
+  { icon: "🧩", title: "Grammar", text: "One rule, explained in plain English, with examples you can hear." },
+  { icon: "🎧", title: "Listen", text: "Hear a short text before you read it, then a dictation." },
+  { icon: "🎙️", title: "Speak", text: "Read aloud, then answer a question in your own words. From lesson 1." },
+  { icon: "✏️", title: "Practice", text: "Exercises, corrected as you go." },
+  { icon: "📝", title: "Write", text: "A short text, compared with a model answer." },
 ];
 
 const STEPS = [
-  { n: 1, title: "Find your level", text: "A 15-question adaptive quiz — or choose from simple “I can…” descriptions." },
-  { n: 2, title: "Follow your course", text: "12 lessons per level. Each one takes 10–20 minutes, start to finish." },
-  { n: 3, title: "Build the habit", text: "Keep your 🔥 streak, track your days on the calendar, reach 80% to level up." },
+  { n: 1, title: "Find your level", text: "Take a 15-question placement quiz, or pick your level from short “I can…” statements." },
+  { n: 2, title: "Plan your months", text: "Say how long you have. The study plan shows how many hours a day each level needs." },
+  { n: 3, title: "Work through the lessons", text: "12 lessons per level, each with listening, speaking, reading and writing. Average 80% to move up." },
 ];
 
 export default function Landing() {
@@ -55,8 +55,8 @@ export default function Landing() {
               <em>un jour à la fois.</em>
             </h1>
             <p className="hero-lead">
-              A calm, structured course that takes you from your first “bonjour” to fluent, nuanced French — reading,
-              listening, speaking and writing, a few minutes every day.
+              A French course in 72 lessons, from your first « bonjour » to C2. Every lesson has you listening and speaking,
+              not only doing grammar, with a study plan and a TCF Canada practice exam.
             </p>
             <ul className="skill-pills" aria-label="Skills you'll practise">
               <li>📖 Read</li>
@@ -67,7 +67,7 @@ export default function Landing() {
             <dl className="trust">
               <div><dt>72</dt><dd>lessons</dd></div>
               <div><dt>6</dt><dd>levels</dd></div>
-              <div><dt>10′</dt><dd>a day</dd></div>
+              <div><dt>4</dt><dd>skills per lesson</dd></div>
             </dl>
           </div>
 
@@ -122,7 +122,7 @@ export default function Landing() {
 
       <section className="container landing-section" aria-labelledby="how-h">
         <p className="section-eyebrow">How it works</p>
-        <h2 id="how-h" className="section-title">Three steps. No guesswork.</h2>
+        <h2 id="how-h" className="section-title">Start at your level, then plan your time</h2>
         <ol className="steps-3">
           {STEPS.map((s) => (
             <li key={s.n}>
@@ -137,7 +137,7 @@ export default function Landing() {
       <section className="landing-band">
         <div className="container landing-section" aria-labelledby="lesson-h">
           <p className="section-eyebrow">Inside every lesson</p>
-          <h2 id="lesson-h" className="section-title">All four skills, every single day.</h2>
+          <h2 id="lesson-h" className="section-title">Every lesson covers all four skills</h2>
           <div className="lesson-tiles">
             {LESSON_PARTS.map((p) => (
               <div key={p.title} className="lesson-tile">
@@ -152,7 +152,7 @@ export default function Landing() {
 
       <section className="container landing-section" aria-labelledby="path-h">
         <p className="section-eyebrow">Your path</p>
-        <h2 id="path-h" className="section-title">From Breakthrough to Mastery.</h2>
+        <h2 id="path-h" className="section-title">Six levels, A1 to C2</h2>
         <ol className="level-path">
           {LEVELS.map((l) => (
             <li key={l}>

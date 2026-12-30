@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "../components/ui.tsx";
 import { errorMessage, useApi } from "../lib/api.ts";
-import { recognitionSupported, recordingSupported, useRecorder } from "../lib/speech.ts";
+import { recognitionSupported, recordingSupported, useRecorder, useSpeed } from "../lib/speech.ts";
+import { SpeedPicker } from "../components/audio.tsx";
 import {
   audioContext,
   buildDrillMp3,
@@ -62,7 +63,7 @@ export default function Listen() {
   const [neuralVoice, setNeuralVoice] = useStored<NeuralVoiceId>("neural-voice", "fr-FR-DeniseNeural");
   const [deviceVoice, setDeviceVoice] = useStored("device-voice", "");
   const [piperVoice, setPiperVoice] = useStored<PiperVoiceId>("piper-voice", "jessica");
-  const [rate, setRate] = useStored("rate", 0.9);
+  const [rate] = useSpeed();
   const [reps, setReps] = useStored("reps", 2);
   const [gap, setGap] = useStored("gap", "shadow");
   const [loop, setLoop] = useStored("loop", false);
@@ -344,10 +345,10 @@ export default function Listen() {
               )}
             </select>
           </label>
-          <label className="field">
-            <span>Speed: {Math.round(rate * 100)}%</span>
-            <input type="range" min={0.5} max={1.3} step={0.05} value={rate} onChange={(e) => setRate(Number(e.target.value))} />
-          </label>
+          <div className="field">
+            <span>Speed</span>
+            <SpeedPicker label="" />
+          </div>
           <label className="field">
             <span>Play each sentence</span>
             <select value={reps} onChange={(e) => setReps(Number(e.target.value))}>

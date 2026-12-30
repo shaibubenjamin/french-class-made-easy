@@ -17,7 +17,7 @@ export const NEURAL_VOICE_IDS = NEURAL_VOICES.map((v) => v.id) as [NeuralVoiceId
 export const voiceLocale = (id: string): "fr-FR" | "fr-CA" => (id.startsWith("fr-CA") ? "fr-CA" : "fr-FR");
 
 export const MIN_RATE = 0.5;
-export const MAX_RATE = 1.3;
+export const MAX_RATE = 2;
 export const MAX_SENTENCE_CHARS = 600;
 
 export function clampRate(rate: number): number {

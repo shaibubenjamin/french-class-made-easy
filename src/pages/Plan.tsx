@@ -5,7 +5,11 @@ import { api, errorMessage, useApi } from "../lib/api.ts";
 import {
   addMonths,
   bands as makeBands,
+  dayMix,
   DEFAULT_HOURS,
+  PLAN_STORE,
+  type PlanSettings,
+  type Skill,
   formatHours,
   hoursPerDay,
   lessonHours,
@@ -46,17 +50,49 @@ interface Passed {
   date: string;
 }
 
-interface Settings {
-  start: Stage;
-  target: Stage;
-  months: number;
-  days: number;
-  startDate: string;
-  split: number[] | null;
-  hours: Record<Band["to"], number>;
-}
+type Settings = PlanSettings;
+const STORE = PLAN_STORE;
 
-const STORE = "parlons-plan-v1";
+const SKILLS: Record<Skill, { label: string; icon: string; how: string; to?: string }> = {
+  speaking: { label: "Speaking", icon: "🎙️", how: "Say each new word and sentence aloud, shadow a text in Listen & repeat, do the lesson's speaking task.", to: "/listen" },
+  listening: { label: "Listening", icon: "🎧", how: "The lesson's text and dictation, then French videos or podcasts at your level." },
+  words: { label: "Words & grammar", icon: "🧩", how: "The topic's new words and grammar rule, then its quiz." },
+  reading: { label: "Reading", icon: "📖", how: "The lesson's text, then short articles or stories at your level." },
+  writing: { label: "Writing", icon: "📝", how: "The lesson's writing task; from B1, a short text every day." },
+};
+
+function DayMix({ level, perDay }: { level: Band["to"]; perDay: number }) {
+  const mix = dayMix(level, perDay);
+  const total = mix.reduce((n, m) => n + m.minutes, 0);
+  return (
+    <div className="plan-mix stack">
+      <p style={{ margin: 0 }}>
+        <strong>A balanced study day at this level</strong> <span className="small muted">(about {formatHours(perDay)})</span>
+      </p>
+      <div className="plan-mix-bar" aria-hidden="true">
+        {mix.map((m) => (
+          <span key={m.skill} className={`mix-${m.skill}`} style={{ width: `${(m.minutes / total) * 100}%` }} title={SKILLS[m.skill].label} />
+        ))}
+      </div>
+      <ul className="plan-mix-list">
+        {mix.map((m) => {
+          const s = SKILLS[m.skill];
+          return (
+            <li key={m.skill}>
+              <span className={`plan-mix-dot mix-${m.skill}`} aria-hidden="true" />
+              <strong>{s.icon} {s.label}: {m.minutes} min</strong>
+              <span className="small muted">{s.how}{s.to && <> <Link to={s.to}>Open</Link></>}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="small muted" style={{ margin: 0 }}>
+        Most beginners spend nearly all their time on grammar and leave speaking for later. Here speaking is a quarter of every day from the
+        first lesson.
+      </p>
+    </div>
+  );
+}
 const today = () => new Date().toISOString().slice(0, 10);
 const DEFAULTS: Settings = { start: "A0", target: "B2", months: 12, days: 6, startDate: today(), split: null, hours: DEFAULT_HOURS };
 const STAGE_NAMES: Record<Stage, string> = {
@@ -335,6 +371,8 @@ function LevelSyllabus({
           <span className="small">{done} of 12 topics passed</span>
         </div>
       </div>
+
+      <DayMix level={band.to} perDay={hoursPerDay(band.hours, months, days)} />
 
       {syllabus.error && <Alert kind="error">{errorMessage(syllabus.error)}</Alert>}
       {!syllabus.data && !syllabus.error && <p className="muted">Loading the topics…</p>}

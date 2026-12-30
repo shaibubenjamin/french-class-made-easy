@@ -30,7 +30,7 @@ describe("listen & repeat helpers", () => {
     expect(s).toContain('rate="-20%"');
     expect(s).toContain("Tom &amp; Jerry &lt;3");
     expect(sentenceSsml("Oui", "fr-FR-HenriNeural", 1)).toContain('rate="+0%"');
-    expect(clampRate(9)).toBe(1.3);
+    expect(clampRate(9)).toBe(2);
     expect(clampRate(Number.NaN)).toBe(1);
   });
 

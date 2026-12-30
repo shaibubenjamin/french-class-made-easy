@@ -155,7 +155,7 @@ function LessonEditor({ id, onClose }: { id: string; onClose: () => void }) {
       </div>
       <Alert kind="success">{message}</Alert>
       <Alert kind="error">{error}</Alert>
-      <label htmlFor="lesson-json">Lesson content (JSON — checked before saving)</label>
+      <label htmlFor="lesson-json">Lesson content (JSON, checked before saving)</label>
       <textarea id="lesson-json" className="code" value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} />
       <div className="row">
         <button className="btn" disabled={busy} onClick={() => save(lesson.status === "approved" ? undefined : "approved")}>

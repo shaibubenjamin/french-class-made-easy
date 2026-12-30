@@ -73,7 +73,7 @@ export default function Placement() {
           <h1>You took the quiz recently</h1>
           <p>
             The placement quiz can be retaken once every 7 days
-            {blockedUntil && <> — next available on {new Date(blockedUntil).toLocaleDateString()}</>}.
+            {blockedUntil && <>. You can take it again on {new Date(blockedUntil).toLocaleDateString()}</>}.
           </p>
           <Link className="btn" to="/pick-level">Choose a level instead</Link>
         </div>
@@ -90,7 +90,7 @@ export default function Placement() {
         <div className="card stack">
           <p className="eyebrow">Your result</p>
           <h1 ref={heading} tabIndex={-1}>
-            We recommend <span style={{ color: "var(--accent)" }}>{level}</span> — {LEVEL_INFO[level].name}
+            Your level: <span style={{ color: "var(--accent)" }}>{level}</span> ({LEVEL_INFO[level].name})
           </h1>
           <ul className="muted">
             {LEVEL_INFO[level].canDo.map((c) => <li key={c}>{c}</li>)}

@@ -28,7 +28,7 @@ function Feedback({ result }: { result: Result }) {
       </p>
       {result.feedback.accent_warning && (
         <p>
-          Watch your accents — compare with: <span lang="fr">{result.feedback.correct_answer}</span>
+          Check your accents against: <span lang="fr">{result.feedback.correct_answer}</span>
         </p>
       )}
       {result.feedback.explanation && <p>{result.feedback.explanation}</p>}
@@ -284,7 +284,7 @@ export function WritingTask({ lessonId, prompt, initial }: { lessonId: string; p
               <span lang="fr">{item}</span>
             </label>
           ))}
-          {checked.size === result.checklist.length && <Alert kind="success">Excellent — every point covered !</Alert>}
+          {checked.size === result.checklist.length && <Alert kind="success">You covered every point.</Alert>}
         </div>
       )}
     </div>

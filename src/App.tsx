@@ -19,6 +19,8 @@ const pages = {
   Listen: () => import("./pages/Listen.tsx"),
   Exam: () => import("./pages/Exam.tsx"),
   Plan: () => import("./pages/Plan.tsx"),
+  Practice: () => import("./pages/Practice.tsx"),
+  Sounds: () => import("./pages/Sounds.tsx"),
   Settings: () => import("./pages/Settings.tsx"),
   Admin: () => import("./pages/Admin.tsx"),
   Unsubscribe: () => import("./pages/Unsubscribe.tsx"),
@@ -35,6 +37,8 @@ const Review = lazy(pages.Review);
 const Listen = lazy(pages.Listen);
 const Exam = lazy(pages.Exam);
 const Plan = lazy(pages.Plan);
+const Practice = lazy(pages.Practice);
+const Sounds = lazy(pages.Sounds);
 const Settings = lazy(pages.Settings);
 const Admin = lazy(pages.Admin);
 const Unsubscribe = lazy(pages.Unsubscribe);
@@ -132,6 +136,8 @@ export default function App() {
         <Route path="/listen" element={<Protected needsLevel={false}><Listen /></Protected>} />
         <Route path="/exam" element={<Protected needsLevel={false}><Exam /></Protected>} />
         <Route path="/plan" element={<Protected needsLevel={false}><Plan /></Protected>} />
+        <Route path="/practice" element={<Protected needsLevel={false}><Practice /></Protected>} />
+        <Route path="/sounds" element={<Protected needsLevel={false}><Sounds /></Protected>} />
         <Route path="/settings" element={<Protected needsLevel={false}><Settings /></Protected>} />
         <Route path="/admin" element={<Protected admin><Admin /></Protected>} />
         <Route path="*" element={<div className="container narrow"><h1>Page not found</h1><a href="/">Go home</a></div>} />
