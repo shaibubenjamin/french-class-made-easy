@@ -26,6 +26,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 </>
               )}
               <NavLink to="/listen">Listen &amp; repeat</NavLink>
+              <NavLink to="/exam">TCF Canada exam</NavLink>
               <NavLink to="/settings">Settings</NavLink>
               {me?.profile.is_admin && <NavLink to="/admin">Admin</NavLink>}
               <a

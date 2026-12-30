@@ -50,6 +50,12 @@ A separate page (**Listen & repeat** in the menu) for pronunciation practice wit
 
 **Microsoft voices:** create a free Azure *Speech service* resource (pricing tier F0), then set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on Netlify. The key stays on the server: the page calls `/api/voice/speak` and `/api/voice/score`, which only signed-in users can use. Recordings sent for scoring are not stored.
 
+### TCF Canada practice exam
+A separate page (**TCF Canada exam** in the menu) with a practice exam in the TCF Canada format: listening (39 questions, 35 min, each recording heard once), reading (39 questions, 60 min), writing (3 tasks, 60 min, 60–120 / 120–150 / 120–180 words) and speaking (3 tasks, 12 min, recorded in the browser). A quick version uses every third question and a third of the time.
+- The questions are original (`data/tcf/mock1.ts`), ordered from A1 to C2 like the real test. Listening recordings are read by Edge's natural voices when available, otherwise the device's French voice or Jessica.
+- Listening and reading are scored out of 699, weighting harder questions more (an estimate, not the official formula). Writing and speaking are self-marked out of 20 with a checklist after seeing a model answer.
+- Scores are converted to NCLC with IRCC's TCF Canada table (`shared/tcf.ts`). Results are kept in the browser only.
+
 ### Progress rules
 - **Lesson score:** the share of practice and reading questions answered correctly. You can redo a lesson to raise it.
 - **Moving up:** you can move up a level only after completing all 12 lessons with an **average of 80% or more**. You can't jump ahead to a higher level manually; the placement quiz can still place you higher.

@@ -390,3 +390,29 @@ main:has(.landing) { padding-top: 0; }
 .listen-words .w-work { background: var(--bad-soft); color: var(--bad); text-decoration: underline wavy; }
 .listen-words .w-missed { background: var(--surface-2); color: var(--muted); text-decoration: line-through; }
 #practice audio { height: 40px; max-width: 100%; }
+
+/* TCF Canada practice exam */
+.exam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 16px 0; }
+.exam-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 14px; margin: 12px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.exam-clock { font-variant-numeric: tabular-nums; font-weight: 600; }
+.exam-clock.low { color: var(--bad); }
+.exam-text { white-space: pre-line; line-height: 1.6; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); }
+.exam-doc { padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 6px; }
+.exam-doc p { margin: 4px 0 0; }
+.exam-options { display: grid; gap: 8px; }
+.exam-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--surface); }
+.exam-option.picked { border-color: var(--accent); background: var(--accent-soft); }
+.exam-option input { margin-top: 4px; }
+.exam-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.exam-dot { min-width: 36px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.exam-dot.answered { background: var(--good-soft); border-color: var(--good); }
+.exam-dot.now { outline: 2px solid var(--accent); outline-offset: 1px; }
+.exam-write { min-height: 260px; }
+.exam-count.bad { color: var(--bad); }
+.exam-review { display: grid; gap: 12px; padding-left: 0; list-style: none; }
+.exam-review li { padding: 12px 14px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; }
+.exam-review li.ok { border-left-color: var(--good); }
+.exam-review li.wrong { border-left-color: var(--bad); }
+.exam-line { display: block; }
+.exam-criterion { display: grid; grid-template-columns: 1fr minmax(150px, 190px); gap: 10px; align-items: center; }
+@media (max-width: 560px) { .exam-criterion { grid-template-columns: 1fr; } }
